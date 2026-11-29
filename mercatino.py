@@ -7,12 +7,6 @@ from geopy.distance import geodesic
 from geopy.exc import GeocoderServiceError, GeocoderTimedOut
 from geopy.geocoders import Nominatim
 
-st.set_page_config(
-    page_title="Distanze Negozi - Provincia di Roma",
-    page_icon="📍",
-    layout="wide",
-)
-
 STORES = [
     {"citta": "Roma Garbatella", "provincia": "RM", "indirizzo": "Via Manfredo Camperio 25", "telefono": "06 5748288"},
     {"citta": "Roma Gregorio VII", "provincia": "RM", "indirizzo": "Via Ludovico Micara 32", "telefono": "06 39388832"},
@@ -170,6 +164,18 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
 
     return None, None, "Rileva la posizione GPS o inserisci le coordinate per calcolare le distanze."
 
+    col_logo, col_title = st.columns([1, 5], vertical_alignment="center")
+    with col_logo:
+        if Path("logo.png").exists():
+            st.image("logo.png", width=120)
+    with col_title:
+        st.title("Trova Negozi più Vicini — Provincia di Roma")
+
+st.set_page_config(
+    page_title="Distanze Negozi - Provincia di Roma",
+    page_icon="📍",
+    layout="wide",
+)
 
 def main():
     st.title("📍 Trova Negozi più Vicini — Provincia di Roma")
