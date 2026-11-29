@@ -1,15 +1,14 @@
-from urllib.parse import quote_plus, unquote
-from streamlit_js_eval import get_geolocation
 from pathlib import Path
 import time
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, unquote
 import pandas as pd
+import pydeck as pdk
 import requests
 import streamlit as st
-import streamlit.components.v1 as components
 from geopy.distance import geodesic
 from geopy.exc import GeocoderServiceError, GeocoderTimedOut
 from geopy.geocoders import Nominatim
+from streamlit_js_eval import get_geolocation
 
 # Deve essere sempre la prima chiamata Streamlit nello script
 st.set_page_config(
@@ -187,7 +186,11 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
                 st.session_state.user_coords = (lat_val, lon_val)
                 st.session_state.gps_error = None
             else:
-                err_msg = loc.get("message", "Permesso negato o posizione non disponibile.") if isinstance(loc, dict) else str(loc)
+                err_msg = (
+                    loc.get("message", "Permesso negato o posizione non disponibile.")
+                    if isinstance(loc, dict)
+                    else str(loc)
+                )
                 st.session_state.gps_error = unquote(err_msg)
 
     with st.expander("Inserimento manuale coordinate (opzionale / test)"):
@@ -208,13 +211,96 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
         st.success(f"Posizione attiva: **{lat:.6f}, {lon:.6f}**")
         return lat, lon, None
 
-    return None, None, "Rileva la posizione GPS o inserisci le coordinate per calcolare le distanze."
+    return None, None, "Rileva la posizione GPS o inserisci le coordinate per calcolare le distanze stradali."
+
 
 def render_header():
     logo_path = Path("logo.png")  # oppure Path("assets/logo.png")
     if logo_path.exists():
         st.image(str(logo_path), width=180)
     st.title("📍 Trova Negozi più Vicini — Provincia di Roma")
+
+
+def render_highlighted_map(
+    user_lat: float | None,
+    user_lon: float | None,
+    df_points: pd.DataFrame,
+    selected_id: int | None,
+):
+    layers = []
+    view_lat, view_lon = 41.8902, 12.4922
+
+    if not df_points.empty:
+        valid = df_points.dropna(subset=["lat", "lon"]).copy()
+        if not valid.empty:
+            valid["is_selected"] = valid["id"] == selected_id
+            valid["color"] = valid["is_selected"].apply(
+                lambda sel: [239, 68, 68, 230] if sel else [148, 163, 184, 170]
+            )
+            valid["radius"] = valid["is_selected"].apply(lambda sel: 260 if sel else 140)
+            valid["tooltip_text"] = valid.apply(
+                lambda r: ("🎯 SELEZIONATO: " if r["is_selected"] else "Negozio: ")
+                + f"{r['citta']} — {r['indirizzo']}",
+                axis=1,
+            )
+
+            chosen_rows = valid[valid["is_selected"]]
+            if not chosen_rows.empty:
+                view_lat = float(chosen_rows.iloc[0]["lat"])
+                view_lon = float(chosen_rows.iloc[0]["lon"])
+            elif user_lat is not None and user_lon is not None:
+                view_lat, view_lon = user_lat, user_lon
+            else:
+                view_lat = float(valid.iloc[0]["lat"])
+                view_lon = float(valid.iloc[0]["lon"])
+
+            layers.append(
+                pdk.Layer(
+                    "ScatterplotLayer",
+                    data=valid,
+                    get_position=["lon", "lat"],
+                    get_fill_color="color",
+                    get_radius="radius",
+                    pickable=True,
+                )
+            )
+
+    if user_lat is not None and user_lon is not None:
+        user_df = pd.DataFrame([
+            {
+                "lat": user_lat,
+                "lon": user_lon,
+                "tooltip_text": "📡 La tua posizione GPS",
+            }
+        ])
+        layers.append(
+            pdk.Layer(
+                "ScatterplotLayer",
+                data=user_df,
+                get_position=["lon", "lat"],
+                get_fill_color=[37, 99, 235, 240],
+                get_radius=240,
+                pickable=True,
+            )
+        )
+        if df_points.empty or df_points.dropna(subset=["lat", "lon"]).empty:
+            view_lat, view_lon = user_lat, user_lon
+
+    if layers:
+        st.subheader("3. Mappa")
+        st.caption("🔵 Tu  |  🔴 Negozio selezionato  |  ⚪ Altri negozi")
+        deck = pdk.Deck(
+            map_style=None,
+            initial_view_state=pdk.ViewState(
+                latitude=view_lat,
+                longitude=view_lon,
+                zoom=11,
+                pitch=0,
+            ),
+            layers=layers,
+            tooltip={"text": "{tooltip_text}"},
+        )
+        st.pydeck_chart(deck, use_container_width=True)
 
 
 def main():
@@ -230,61 +316,12 @@ def main():
             "(es. `snc`): per quei negozi i link Maps e Waze useranno comunque l'indirizzo testuale."
         )
 
-        # Menu a tendina per scegliere il negozio da raggiungere con Maps o Waze
-        options_map = {}
-        option_labels = []
-        for idx, r in filtered.iterrows():
-            dist_val = r.get(sort_col)
-            dur_val = r.get("durata_min")
-            dist_txt = f"{dist_val:.2f} km" if pd.notna(dist_val) else "dist. N/D"
-            dur_txt = f" (~{int(dur_val)} min)" if pd.notna(dur_val) else ""
-            label = f"{r['citta']} — {r['indirizzo']} [{dist_txt}{dur_txt}]"
-            option_labels.append(label)
-            options_map[label] = r
-
-        if option_labels:
-            st.markdown("**Seleziona il negozio di destinazione:**")
-            selected_label = st.selectbox(
-                "Scegli un negozio",
-                options=option_labels,
-                index=0,
-                label_visibility="collapsed",
-            )
-            chosen = options_map[selected_label]
-            chosen_dist = chosen.get(sort_col)
-            chosen_dur = chosen.get("durata_min")
-
-            st.info(
-                f"🎯 **Destinazione selezionata:** {chosen['citta']} — {chosen['indirizzo']}"
-                + (f" — **{chosen_dist:.2f} km**" if pd.notna(chosen_dist) else "")
-                + (f" (~**{int(chosen_dur)} min**)" if pd.notna(chosen_dur) else "")
-                + (f" — Tel: {chosen['telefono']}" if chosen.get("telefono") else "")
-            )
-
-            nav1, nav2, _ = st.columns([1, 1, 3])
-            nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
-            nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
-
-    
     st.subheader("2. Elenco Negozi, Distanze e Navigazione")
 
     if user_lat is not None and user_lon is not None:
         df_dist = compute_road_distances(user_lat, user_lon, df)
-
         sort_col = "strada_km" if df_dist["strada_km"].notna().any() else "aria_km"
         df_sorted = df_dist.sort_values(by=sort_col, ascending=True, na_position="last").reset_index(drop=True)
-
-        nearest = df_sorted.iloc[0]
-        if pd.notna(nearest[sort_col]):
-            st.info(
-                f"🏆 **Negozio più vicino:** {nearest['citta']} — {nearest['indirizzo']} "
-                f"(**{nearest[sort_col]:.2f} km**"
-                + (f", ~**{int(nearest['durata_min'])} min**" if pd.notna(nearest["durata_min"]) else "")
-                + ")"
-            )
-            nav1, nav2, _ = st.columns([1, 1, 3])
-            nav1.link_button("🗺️ Apri in Google Maps", nearest["gmaps_url"], use_container_width=True)
-            nav2.link_button("🚗 Apri in Waze", nearest["waze_url"], use_container_width=True)
 
         max_km = st.slider(
             "Filtra per distanza massima (km)",
@@ -293,10 +330,57 @@ def main():
             value=120.0,
             step=1.0,
         )
-        filtered = df_sorted[df_sorted[sort_col].isna() | (df_sorted[sort_col] <= max_km)]
+        filtered = df_sorted[df_sorted[sort_col].isna() | (df_sorted[sort_col] <= max_km)].copy()
+
+        if filtered.empty:
+            st.warning("Nessun negozio rientra nella distanza massima selezionata.")
+            return
+
+        options_map = {}
+        option_labels = []
+        for _, r in filtered.iterrows():
+            dist_val = r.get(sort_col)
+            dur_val = r.get("durata_min")
+            dist_txt = f"{dist_val:.2f} km" if pd.notna(dist_val) else "dist. N/D"
+            dur_txt = f" (~{int(dur_val)} min)" if pd.notna(dur_val) else ""
+            label = f"{r['citta']} — {r['indirizzo']} [{dist_txt}{dur_txt}]"
+            option_labels.append(label)
+            options_map[label] = r
+
+        st.markdown("**Seleziona il negozio di destinazione:**")
+        selected_label = st.selectbox(
+            "Scegli un negozio",
+            options=option_labels,
+            index=0,
+            label_visibility="collapsed",
+        )
+        chosen = options_map[selected_label]
+        selected_id = int(chosen["id"])
+
+        chosen_dist = chosen.get(sort_col)
+        chosen_dur = chosen.get("durata_min")
+        st.info(
+            f"🎯 **Destinazione selezionata:** {chosen['citta']} — {chosen['indirizzo']}"
+            + (f" — **{chosen_dist:.2f} km**" if pd.notna(chosen_dist) else "")
+            + (f" (~**{int(chosen_dur)} min**)" if pd.notna(chosen_dur) else "")
+            + (f" — Tel: {chosen['telefono']}" if chosen.get("telefono") else "")
+        )
+
+        nav1, nav2, pin_col, _ = st.columns([1.2, 1.2, 1.4, 1.2], vertical_alignment="center")
+        nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
+        nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
+        pin_selected = pin_col.checkbox("Porta selezionato in cima", value=True)
+
+        filtered["stato"] = filtered["id"].apply(lambda x: "🎯 Selezionato" if x == selected_id else "")
+        if pin_selected:
+            filtered["_rank"] = filtered["id"].apply(lambda x: 0 if x == selected_id else 1)
+            table_df = filtered.sort_values(by=["_rank", sort_col], ascending=[True, True], na_position="last")
+        else:
+            table_df = filtered
 
         st.dataframe(
-            filtered[[
+            table_df[[
+                "stato",
                 "strada_km",
                 "durata_min",
                 "aria_km",
@@ -307,6 +391,7 @@ def main():
                 "waze_url",
             ]],
             column_config={
+                "stato": st.column_config.TextColumn("Selezione", width="small"),
                 "strada_km": st.column_config.NumberColumn("Strada (km)", format="%.2f km"),
                 "durata_min": st.column_config.NumberColumn("Tempo auto", format="%d min"),
                 "aria_km": st.column_config.NumberColumn("Linea d'aria", format="%.2f km"),
@@ -320,16 +405,31 @@ def main():
             hide_index=True,
         )
 
-        map_points = filtered.dropna(subset=["lat", "lon"])[["lat", "lon"]].copy()
-        user_df = pd.DataFrame([{"lat": user_lat, "lon": user_lon}])
-        if not map_points.empty:
-            st.subheader("3. Mappa")
-            st.map(pd.concat([user_df, map_points], ignore_index=True))
+        render_highlighted_map(user_lat, user_lon, filtered, selected_id)
     else:
         st.info(status_msg)
+        options_map = {}
+        option_labels = []
+        for _, r in df.iterrows():
+            label = f"{r['citta']} — {r['indirizzo']}"
+            option_labels.append(label)
+            options_map[label] = r
+
+        selected_label = st.selectbox("Scegli un negozio per Maps o Waze", options=option_labels, index=0)
+        chosen = options_map[selected_label]
+        selected_id = int(chosen["id"])
+
+        nav1, nav2, _ = st.columns([1.2, 1.2, 3.6])
+        nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
+        nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
+
+        df_view = df.copy()
+        df_view["stato"] = df_view["id"].apply(lambda x: "🎯 Selezionato" if x == selected_id else "")
+
         st.dataframe(
-            df[["citta", "provincia", "indirizzo", "telefono", "gmaps_url", "waze_url"]],
+            df_view[["stato", "citta", "provincia", "indirizzo", "telefono", "gmaps_url", "waze_url"]],
             column_config={
+                "stato": st.column_config.TextColumn("Selezione", width="small"),
                 "citta": "Città",
                 "provincia": "Prov.",
                 "indirizzo": "Indirizzo",
@@ -340,6 +440,8 @@ def main():
             use_container_width=True,
             hide_index=True,
         )
+
+        render_highlighted_map(None, None, df_view, selected_id)
 
 
 if __name__ == "__main__":
