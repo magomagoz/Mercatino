@@ -316,7 +316,7 @@ def main():
             "(es. `snc`): per quei negozi i link Maps e Waze useranno comunque l'indirizzo testuale."
         )
 
-    st.subheader("2. Elenco Negozi, Distanze e Navigazione")
+    st.subheader("2. Scelta Negozio e Navigazione")
 
     if user_lat is not None and user_lon is not None:
         df_dist = compute_road_distances(user_lat, user_lon, df)
@@ -347,7 +347,7 @@ def main():
             option_labels.append(label)
             options_map[label] = r
 
-        st.markdown("**Seleziona il negozio di destinazione:**")
+        st.markdown("**Seleziona il negozio:**")
         selected_label = st.selectbox(
             "Scegli un negozio",
             options=option_labels,
@@ -357,53 +357,26 @@ def main():
         chosen = options_map[selected_label]
         selected_id = int(chosen["id"])
 
-        chosen_dist = chosen.get(sort_col)
+        chosen_road = chosen.get("strada_km")
+        chosen_air = chosen.get("aria_km")
         chosen_dur = chosen.get("durata_min")
-        st.info(
-            f"🎯 **Destinazione selezionata:** {chosen['citta']} — {chosen['indirizzo']}"
-            + (f" — **{chosen_dist:.2f} km**" if pd.notna(chosen_dist) else "")
-            + (f" (~**{int(chosen_dur)} min**)" if pd.notna(chosen_dur) else "")
-            + (f" — Tel: {chosen['telefono']}" if chosen.get("telefono") else "")
-        )
 
-        nav1, nav2, pin_col, _ = st.columns([1.2, 1.2, 1.4, 1.2], vertical_alignment="center")
+        dettagli = [
+            f"🎯 **{chosen['citta']} ({chosen['provincia']})** — {chosen['indirizzo']}",
+            f"📞 **Telefono:** {chosen['telefono']}",
+        ]
+        if pd.notna(chosen_road):
+            dettagli.append(f"🛣️ **Strada:** {chosen_road:.2f} km")
+        if pd.notna(chosen_dur):
+            dettagli.append(f"⏱️ **Tempo auto:** ~{int(chosen_dur)} min")
+        if pd.notna(chosen_air):
+            dettagli.append(f"📏 **Linea d'aria:** {chosen_air:.2f} km")
+
+        st.info("  |  ".join(dettagli))
+
+        nav1, nav2, _ = st.columns([1.2, 1.2, 3.6])
         nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
         nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
-        pin_selected = pin_col.checkbox("Porta selezionato in cima", value=True)
-
-        filtered["stato"] = filtered["id"].apply(lambda x: "🎯 Selezionato" if x == selected_id else "")
-        if pin_selected:
-            filtered["_rank"] = filtered["id"].apply(lambda x: 0 if x == selected_id else 1)
-            table_df = filtered.sort_values(by=["_rank", sort_col], ascending=[True, True], na_position="last")
-        else:
-            table_df = filtered
-
-        st.dataframe(
-            table_df[[
-                "stato",
-                "strada_km",
-                "durata_min",
-                "aria_km",
-                "citta",
-                "indirizzo",
-                "telefono",
-                "gmaps_url",
-                "waze_url",
-            ]],
-            column_config={
-                "stato": st.column_config.TextColumn("Selezione", width="small"),
-                "strada_km": st.column_config.NumberColumn("Strada (km)", format="%.2f km"),
-                "durata_min": st.column_config.NumberColumn("Tempo auto", format="%d min"),
-                "aria_km": st.column_config.NumberColumn("Linea d'aria", format="%.2f km"),
-                "citta": "Città",
-                "indirizzo": "Indirizzo",
-                "telefono": "Telefono",
-                "gmaps_url": st.column_config.LinkColumn("Google Maps", display_text="Apri Maps"),
-                "waze_url": st.column_config.LinkColumn("Waze", display_text="Apri Waze"),
-            },
-            use_container_width=True,
-            hide_index=True,
-        )
 
         render_highlighted_map(user_lat, user_lon, filtered, selected_id)
     else:
@@ -411,37 +384,30 @@ def main():
         options_map = {}
         option_labels = []
         for _, r in df.iterrows():
-            label = f"{r['citta']} — {r['indirizzo']}"
+            label = f"{r['citta']} — {r['indirizzo']} ({r['telefono']})"
             option_labels.append(label)
             options_map[label] = r
 
-        selected_label = st.selectbox("Scegli un negozio per Maps o Waze", options=option_labels, index=0)
+        st.markdown("**Seleziona il negozio:**")
+        selected_label = st.selectbox(
+            "Scegli un negozio",
+            options=option_labels,
+            index=0,
+            label_visibility="collapsed",
+        )
         chosen = options_map[selected_label]
         selected_id = int(chosen["id"])
+
+        st.info(
+            f"🎯 **{chosen['citta']} ({chosen['provincia']})** — {chosen['indirizzo']}  |  "
+            f"📞 **Telefono:** {chosen['telefono']}"
+        )
 
         nav1, nav2, _ = st.columns([1.2, 1.2, 3.6])
         nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
         nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
 
-        df_view = df.copy()
-        df_view["stato"] = df_view["id"].apply(lambda x: "🎯 Selezionato" if x == selected_id else "")
-
-        st.dataframe(
-            df_view[["stato", "citta", "provincia", "indirizzo", "telefono", "gmaps_url", "waze_url"]],
-            column_config={
-                "stato": st.column_config.TextColumn("Selezione", width="small"),
-                "citta": "Città",
-                "provincia": "Prov.",
-                "indirizzo": "Indirizzo",
-                "telefono": "Telefono",
-                "gmaps_url": st.column_config.LinkColumn("Google Maps", display_text="Apri Maps"),
-                "waze_url": st.column_config.LinkColumn("Waze", display_text="Apri Waze"),
-            },
-            use_container_width=True,
-            hide_index=True,
-        )
-
-        render_highlighted_map(None, None, df_view, selected_id)
+        render_highlighted_map(None, None, df, selected_id)
 
 
 if __name__ == "__main__":
