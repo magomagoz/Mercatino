@@ -1,19 +1,20 @@
-import json
+from pathlib import Path
 import time
+from urllib.parse import quote_plus
 import pandas as pd
+import requests
 import streamlit as st
 import streamlit.components.v1 as components
 from geopy.distance import geodesic
 from geopy.exc import GeocoderServiceError, GeocoderTimedOut
 from geopy.geocoders import Nominatim
-from pathlib import Path
 
-def main():
-    logo_path = Path("logo.png")  # oppure Path("assets/logo.png")
-    if logo_path.exists():
-        st.image(str(logo_path), width=180)  # regola width in pixel come preferisci
-
-    st.title("📍 Trova Negozi più Vicini — Provincia di Roma")
+# Deve essere sempre la prima chiamata Streamlit nello script
+st.set_page_config(
+    page_title="Distanze Negozi - Provincia di Roma",
+    page_icon="📍",
+    layout="wide",
+)
 
 STORES = [
     {"citta": "Roma Garbatella", "provincia": "RM", "indirizzo": "Via Manfredo Camperio 25", "telefono": "06 5748288"},
@@ -50,10 +51,23 @@ STORES = [
 
 
 def _clean_city_for_query(citta: str) -> str:
-    # Semplifica eventuali nomi composti per migliorare il matching su Nominatim
     if citta.lower().startswith("roma"):
         return "Roma"
     return citta
+
+
+def _build_gmaps_url(row: pd.Series) -> str:
+    if pd.notna(row["lat"]) and pd.notna(row["lon"]):
+        return f"https://www.google.com/maps/dir/?api=1&destination={row['lat']},{row['lon']}&travelmode=driving"
+    dest = quote_plus(f"{row['indirizzo']}, {_clean_city_for_query(row['citta'])}, RM, Italy")
+    return f"https://www.google.com/maps/dir/?api=1&destination={dest}&travelmode=driving"
+
+
+def _build_waze_url(row: pd.Series) -> str:
+    if pd.notna(row["lat"]) and pd.notna(row["lon"]):
+        return f"https://waze.com/ul?ll={row['lat']},{row['lon']}&navigate=yes"
+    dest = quote_plus(f"{row['indirizzo']}, {_clean_city_for_query(row['citta'])}, RM, Italy")
+    return f"https://waze.com/ul?q={dest}&navigate=yes"
 
 
 @st.cache_data(show_spinner="Geocodifica degli indirizzi in corso...")
@@ -82,10 +96,61 @@ def geocode_stores(stores: list[dict]) -> pd.DataFrame:
             "lat": lat,
             "lon": lon,
         })
-        # Rispetta il limite di 1 richiesta/secondo di Nominatim
         time.sleep(1.05)
 
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    df["gmaps_url"] = df.apply(_build_gmaps_url, axis=1)
+    df["waze_url"] = df.apply(_build_waze_url, axis=1)
+    return df
+
+
+@st.cache_data(ttl=600, show_spinner="Calcolo percorsi stradali reali...")
+def compute_road_distances(user_lat: float, user_lon: float, df_stores: pd.DataFrame) -> pd.DataFrame:
+    df = df_stores.copy()
+    valid = df.dropna(subset=["lat", "lon"]).copy()
+
+    air_distances = []
+    for _, row in df.iterrows():
+        if pd.notna(row["lat"]) and pd.notna(row["lon"]):
+            air_distances.append(round(geodesic((user_lat, user_lon), (row["lat"], row["lon"])).kilometers, 2))
+        else:
+            air_distances.append(None)
+    df["aria_km"] = air_distances
+    df["strada_km"] = None
+    df["durata_min"] = None
+
+    if valid.empty:
+        return df
+
+    coords_list = [f"{user_lon:.6f},{user_lat:.6f}"] + [
+        f"{row['lon']:.6f},{row['lat']:.6f}" for _, row in valid.iterrows()
+    ]
+    coords_str = ";".join(coords_list)
+    dest_indices = ";".join(str(i) for i in range(1, len(valid) + 1))
+
+    url = (
+        f"https://router.project-osrm.org/table/v1/driving/{coords_str}"
+        f"?sources=0&destinations={dest_indices}&annotations=distance,duration"
+    )
+
+    try:
+        resp = requests.get(url, timeout=12)
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("code") == "Ok":
+            distances_m = data["distances"][0]
+            durations_s = data["durations"][0]
+            for idx_pos, store_df_idx in enumerate(valid.index):
+                d_m = distances_m[idx_pos]
+                t_s = durations_s[idx_pos]
+                if d_m is not None:
+                    df.at[store_df_idx, "strada_km"] = round(d_m / 1000.0, 2)
+                if t_s is not None:
+                    df.at[store_df_idx, "durata_min"] = round(t_s / 60.0)
+    except Exception:
+        pass
+
+    return df
 
 
 def gps_widget() -> tuple[float | None, float | None, str | None]:
@@ -106,7 +171,6 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
         )
 
     if request_gps:
-        # Piccolo componente HTML/JS che legge la geolocalizzazione e aggiorna la query string
         components.html(
             """
             <script>
@@ -172,21 +236,16 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
 
     return None, None, "Rileva la posizione GPS o inserisci le coordinate per calcolare le distanze."
 
-    col_logo, col_title = st.columns([1, 5], vertical_alignment="center")
-    with col_logo:
-        if Path("logo.png").exists():
-            st.image("logo.png", width=120)
-    with col_title:
-        st.title("Trova Negozi più Vicini — Provincia di Roma")
 
-st.set_page_config(
-    page_title="Distanze Negozi - Provincia di Roma",
-    page_icon="📍",
-    layout="wide",
-)
+def render_header():
+    logo_path = Path("logo.png")  # oppure Path("assets/logo.png")
+    if logo_path.exists():
+        st.image(str(logo_path), width=180)
+    st.title("📍 Trova Negozi più Vicini — Provincia di Roma")
+
 
 def main():
-    st.title("📍 Trova Negozi più Vicini — Provincia di Roma")
+    render_header()
 
     user_lat, user_lon, status_msg = gps_widget()
     df = geocode_stores(STORES)
@@ -194,42 +253,59 @@ def main():
     missing_count = int(df["lat"].isna().sum())
     if missing_count > 0:
         st.warning(
-            f"{missing_count} indirizzi su {len(df)} non sono stati trovati automaticamente da Nominatim "
-            "(ad es. `snc` o numeri civici particolari). Puoi comunque visualizzare quelli trovati."
+            f"{missing_count} indirizzi su {len(df)} non sono stati geocodificati esattamente da Nominatim "
+            "(es. `snc`): per quei negozi i link Maps e Waze useranno comunque l'indirizzo testuale."
         )
 
-    st.subheader("2. Elenco Negozi e Distanze")
+    st.subheader("2. Elenco Negozi, Distanze e Navigazione")
 
     if user_lat is not None and user_lon is not None:
-        user_point = (user_lat, user_lon)
-        distances = []
-        for _, row in df.iterrows():
-            if pd.notna(row["lat"]) and pd.notna(row["lon"]):
-                d_km = geodesic(user_point, (row["lat"], row["lon"])).kilometers
-                distances.append(round(d_km, 2))
-            else:
-                distances.append(None)
+        df_dist = compute_road_distances(user_lat, user_lon, df)
 
-        df["distanza_km"] = distances
-        df_sorted = df.sort_values(by="distanza_km", ascending=True, na_position="last").reset_index(drop=True)
+        sort_col = "strada_km" if df_dist["strada_km"].notna().any() else "aria_km"
+        df_sorted = df_dist.sort_values(by=sort_col, ascending=True, na_position="last").reset_index(drop=True)
+
+        nearest = df_sorted.iloc[0]
+        if pd.notna(nearest[sort_col]):
+            st.info(
+                f"🏆 **Negozio più vicino:** {nearest['citta']} — {nearest['indirizzo']} "
+                f"(**{nearest[sort_col]:.2f} km**"
+                + (f", ~**{int(nearest['durata_min'])} min**" if pd.notna(nearest["durata_min"]) else "")
+                + ")"
+            )
+            nav1, nav2, _ = st.columns([1, 1, 3])
+            nav1.link_button("🗺️ Apri in Google Maps", nearest["gmaps_url"], use_container_width=True)
+            nav2.link_button("🚗 Apri in Waze", nearest["waze_url"], use_container_width=True)
 
         max_km = st.slider(
             "Filtra per distanza massima (km)",
             min_value=1.0,
-            max_value=100.0,
-            value=100.0,
+            max_value=120.0,
+            value=120.0,
             step=1.0,
         )
-        filtered = df_sorted[df_sorted["distanza_km"].isna() | (df_sorted["distanza_km"] <= max_km)]
+        filtered = df_sorted[df_sorted[sort_col].isna() | (df_sorted[sort_col] <= max_km)]
 
         st.dataframe(
-            filtered[["distanza_km", "citta", "provincia", "indirizzo", "telefono"]],
+            filtered[[
+                "strada_km",
+                "durata_min",
+                "aria_km",
+                "citta",
+                "indirizzo",
+                "telefono",
+                "gmaps_url",
+                "waze_url",
+            ]],
             column_config={
-                "distanza_km": st.column_config.NumberColumn("Distanza (km)", format="%.2f km"),
+                "strada_km": st.column_config.NumberColumn("Strada (km)", format="%.2f km"),
+                "durata_min": st.column_config.NumberColumn("Tempo auto", format="%d min"),
+                "aria_km": st.column_config.NumberColumn("Linea d'aria", format="%.2f km"),
                 "citta": "Città",
-                "provincia": "Prov.",
                 "indirizzo": "Indirizzo",
                 "telefono": "Telefono",
+                "gmaps_url": st.column_config.LinkColumn("Google Maps", display_text="Apri Maps"),
+                "waze_url": st.column_config.LinkColumn("Waze", display_text="Apri Waze"),
             },
             use_container_width=True,
             hide_index=True,
@@ -243,12 +319,14 @@ def main():
     else:
         st.info(status_msg)
         st.dataframe(
-            df[["citta", "provincia", "indirizzo", "telefono"]],
+            df[["citta", "provincia", "indirizzo", "telefono", "gmaps_url", "waze_url"]],
             column_config={
                 "citta": "Città",
                 "provincia": "Prov.",
                 "indirizzo": "Indirizzo",
                 "telefono": "Telefono",
+                "gmaps_url": st.column_config.LinkColumn("Google Maps", display_text="Apri Maps"),
+                "waze_url": st.column_config.LinkColumn("Waze", display_text="Apri Waze"),
             },
             use_container_width=True,
             hide_index=True,
