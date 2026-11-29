@@ -230,6 +230,42 @@ def main():
             "(es. `snc`): per quei negozi i link Maps e Waze useranno comunque l'indirizzo testuale."
         )
 
+        # Menu a tendina per scegliere il negozio da raggiungere con Maps o Waze
+        options_map = {}
+        option_labels = []
+        for idx, r in filtered.iterrows():
+            dist_val = r.get(sort_col)
+            dur_val = r.get("durata_min")
+            dist_txt = f"{dist_val:.2f} km" if pd.notna(dist_val) else "dist. N/D"
+            dur_txt = f" (~{int(dur_val)} min)" if pd.notna(dur_val) else ""
+            label = f"{r['citta']} — {r['indirizzo']} [{dist_txt}{dur_txt}]"
+            option_labels.append(label)
+            options_map[label] = r
+
+        if option_labels:
+            st.markdown("**Seleziona il negozio di destinazione:**")
+            selected_label = st.selectbox(
+                "Scegli un negozio",
+                options=option_labels,
+                index=0,
+                label_visibility="collapsed",
+            )
+            chosen = options_map[selected_label]
+            chosen_dist = chosen.get(sort_col)
+            chosen_dur = chosen.get("durata_min")
+
+            st.info(
+                f"🎯 **Destinazione selezionata:** {chosen['citta']} — {chosen['indirizzo']}"
+                + (f" — **{chosen_dist:.2f} km**" if pd.notna(chosen_dist) else "")
+                + (f" (~**{int(chosen_dur)} min**)" if pd.notna(chosen_dur) else "")
+                + (f" — Tel: {chosen['telefono']}" if chosen.get("telefono") else "")
+            )
+
+            nav1, nav2, _ = st.columns([1, 1, 3])
+            nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
+            nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
+
+    
     st.subheader("2. Elenco Negozi, Distanze e Navigazione")
 
     if user_lat is not None and user_lon is not None:
