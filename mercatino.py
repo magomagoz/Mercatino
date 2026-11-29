@@ -369,7 +369,7 @@ def main():
         nav1, nav2, pin_col, _ = st.columns([1.2, 1.2, 1.4, 1.2], vertical_alignment="center")
         nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
         nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
-        pin_selected = pin_col.checkbox("Porta selezionato in cima", value=True)
+        #pin_selected = pin_col.checkbox("Porta selezionato in cima", value=True)
 
         filtered["stato"] = filtered["id"].apply(lambda x: "🎯 Selezionato" if x == selected_id else "")
         if pin_selected:
@@ -423,25 +423,6 @@ def main():
         nav1.link_button("🗺️ Apri in Google Maps", chosen["gmaps_url"], use_container_width=True)
         nav2.link_button("🚗 Apri in Waze", chosen["waze_url"], use_container_width=True)
 
-        df_view = df.copy()
-        df_view["stato"] = df_view["id"].apply(lambda x: "🎯 Selezionato" if x == selected_id else "")
-
-        st.dataframe(
-            df_view[["stato", "citta", "provincia", "indirizzo", "telefono", "gmaps_url", "waze_url"]],
-            column_config={
-                "stato": st.column_config.TextColumn("Selezione", width="small"),
-                "citta": "Città",
-                "provincia": "Prov.",
-                "indirizzo": "Indirizzo",
-                "telefono": "Telefono",
-                "gmaps_url": st.column_config.LinkColumn("Google Maps", display_text="Apri Maps"),
-                "waze_url": st.column_config.LinkColumn("Waze", display_text="Apri Waze"),
-            },
-            use_container_width=True,
-            hide_index=True,
-        )
-
-        render_highlighted_map(None, None, df_view, selected_id)
 
 
 if __name__ == "__main__":
