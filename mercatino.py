@@ -1,3 +1,5 @@
+from urllib.parse import quote_plus, unquote
+from streamlit_js_eval import get_geolocation
 from pathlib import Path
 import time
 from urllib.parse import quote_plus
@@ -155,66 +157,38 @@ def compute_road_distances(user_lat: float, user_lon: float, df_stores: pd.DataF
 
 def gps_widget() -> tuple[float | None, float | None, str | None]:
     st.subheader("1. Posizione GPS")
-    col_btn, col_info = st.columns([1, 3])
-    with col_btn:
-        request_gps = st.button("📡 Rileva posizione GPS", type="primary", use_container_width=True)
 
     if "user_coords" not in st.session_state:
         st.session_state.user_coords = None
     if "gps_error" not in st.session_state:
         st.session_state.gps_error = None
+    if "ask_gps" not in st.session_state:
+        st.session_state.ask_gps = False
+
+    col_btn, col_info = st.columns([1, 3])
+    with col_btn:
+        if st.button("📡 Rileva posizione GPS", type="primary", use_container_width=True):
+            st.session_state.ask_gps = True
+            st.session_state.gps_error = None
 
     with col_info:
         st.caption(
-            "Il browser ti chiederà il permesso di accedere alla posizione. "
-            "In produzione serve **HTTPS** (su `localhost` funziona anche in HTTP)."
+            "Autorizza la geolocalizzazione nel browser. Su smartphone i pulsanti **Maps** e **Waze** "
+            "aprono direttamente le rispettive app se installate."
         )
 
-    if request_gps:
-        components.html(
-            """
-            <script>
-            if (!navigator.geolocation) {
-                const url = new URL(window.parent.location);
-                url.searchParams.set("gps_err", encodeURIComponent("Geolocalizzazione non supportata dal browser."));
-                window.parent.history.replaceState({}, "", url);
-                window.parent.location.reload();
-            } else {
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                        const url = new URL(window.parent.location);
-                        url.searchParams.set("lat", pos.coords.latitude.toFixed(6));
-                        url.searchParams.set("lon", pos.coords.longitude.toFixed(6));
-                        url.searchParams.delete("gps_err");
-                        window.parent.history.replaceState({}, "", url);
-                        window.parent.location.reload();
-                    },
-                    (err) => {
-                        const url = new URL(window.parent.location);
-                        url.searchParams.set("gps_err", encodeURIComponent(err.message || "Permesso negato."));
-                        window.parent.history.replaceState({}, "", url);
-                        window.parent.location.reload();
-                    },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-                );
-            }
-            </script>
-            """,
-            height=0,
-        )
-
-    qp = st.query_params
-    if "lat" in qp and "lon" in qp:
-        try:
-            lat_val = float(qp["lat"])
-            lon_val = float(qp["lon"])
-            st.session_state.user_coords = (lat_val, lon_val)
-            st.session_state.gps_error = None
-        except ValueError:
-            pass
-
-    if "gps_err" in qp:
-        st.session_state.gps_error = qp["gps_err"]
+    if st.session_state.ask_gps:
+        loc = get_geolocation(component_key="get_user_gps")
+        if loc is not None:
+            st.session_state.ask_gps = False
+            if isinstance(loc, dict) and "coords" in loc:
+                lat_val = float(loc["coords"]["latitude"])
+                lon_val = float(loc["coords"]["longitude"])
+                st.session_state.user_coords = (lat_val, lon_val)
+                st.session_state.gps_error = None
+            else:
+                err_msg = loc.get("message", "Permesso negato o posizione non disponibile.") if isinstance(loc, dict) else str(loc)
+                st.session_state.gps_error = unquote(err_msg)
 
     with st.expander("Inserimento manuale coordinate (opzionale / test)"):
         c1, c2 = st.columns(2)
@@ -235,7 +209,6 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
         return lat, lon, None
 
     return None, None, "Rileva la posizione GPS o inserisci le coordinate per calcolare le distanze."
-
 
 def render_header():
     logo_path = Path("logo.png")  # oppure Path("assets/logo.png")
