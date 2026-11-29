@@ -6,6 +6,14 @@ import streamlit.components.v1 as components
 from geopy.distance import geodesic
 from geopy.exc import GeocoderServiceError, GeocoderTimedOut
 from geopy.geocoders import Nominatim
+from pathlib import Path
+
+def main():
+    logo_path = Path("logo.png")  # oppure Path("assets/logo.png")
+    if logo_path.exists():
+        st.image(str(logo_path), width=180)  # regola width in pixel come preferisci
+
+    st.title("📍 Trova Negozi più Vicini — Provincia di Roma")
 
 STORES = [
     {"citta": "Roma Garbatella", "provincia": "RM", "indirizzo": "Via Manfredo Camperio 25", "telefono": "06 5748288"},
