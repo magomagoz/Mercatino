@@ -20,38 +20,277 @@ st.set_page_config(
 # Coordinate salvate direttamente nello script:
 # Inserisci latitudine e longitudine per evitare la geocodifica ad ogni avvio.
 STORES = [
-    {"id": 1, "citta": "Roma Garbatella", "provincia": "RM", "indirizzo": "Via Manfredo Camperio 25", "telefono": "06 5748288", "lat": None, "lon": None},
-    {"id": 2, "citta": "Roma Gregorio VII", "provincia": "RM", "indirizzo": "Via Ludovico Micara 32", "telefono": "06 39388832", "lat": None, "lon": None},
-    {"id": 3, "citta": "Roma Appia", "provincia": "RM", "indirizzo": "Via Appia Nuova 595", "telefono": "0633974792", "lat": None, "lon": None},
-    {"id": 4, "citta": "Guidonia Montecelio", "provincia": "RM", "indirizzo": "Via Lamarmora 7-17", "telefono": "0774689593", "lat": None, "lon": None},
-    {"id": 5, "citta": "Roma Talenti", "provincia": "RM", "indirizzo": "Via Matteo Bandello 13", "telefono": "06/87186086", "lat": None, "lon": None},
-    {"id": 6, "citta": "Roma Porta Maggiore", "provincia": "RM", "indirizzo": "Via Sebastiano Grandis 7", "telefono": "067024299 - WHATSAPP WEB 3476536685", "lat": None, "lon": None},
-    {"id": 7, "citta": "Roma Zona Marconi", "provincia": "RM", "indirizzo": "Via Antonio Roiti 46", "telefono": "0655301827 - 3332368739", "lat": None, "lon": None},
-    {"id": 8, "citta": "Ciampino", "provincia": "RM", "indirizzo": "Via Mura dei Francesi 162", "telefono": "067963716", "lat": None, "lon": None},
-    {"id": 9, "citta": "Roma-AXA-Casal Palocco", "provincia": "RM", "indirizzo": "Via Carneade 11", "telefono": "0683606157", "lat": None, "lon": None},
-    {"id": 10, "citta": "Roma EUR", "provincia": "RM", "indirizzo": "Piazza Beata Vergine del Carmelo 1/A", "telefono": "0697603111 - Roma Sud", "lat": None, "lon": None},
-    {"id": 11, "citta": "Roma Monteverde", "provincia": "RM", "indirizzo": "Viale dei Quattro Venti 77", "telefono": "06/5895258", "lat": None, "lon": None},
-    {"id": 12, "citta": "Colleferro", "provincia": "RM", "indirizzo": "Via Fontana dell'Oste snc", "telefono": "0697235264", "lat": None, "lon": None},
-    {"id": 13, "citta": "Roma Tiburtina", "provincia": "RM", "indirizzo": "Via dei Monti Tiburtini 760", "telefono": "06 98930632", "lat": None, "lon": None},
-    {"id": 14, "citta": "Roma Portonaccio", "provincia": "RM", "indirizzo": "Via di Portonaccio 186", "telefono": "06/43598589", "lat": None, "lon": None},
-    {"id": 15, "citta": "Roma Cinecittà", "provincia": "RM", "indirizzo": "Via Statilio Ottato 29", "telefono": "067478061", "lat": None, "lon": None},
-    {"id": 16, "citta": "Roma Montemario", "provincia": "RM", "indirizzo": "Via Trionfale 8004", "telefono": "063014301", "lat": None, "lon": None},
-    {"id": 17, "citta": "Civitavecchia", "provincia": "RM", "indirizzo": "Viale Palmiro Togliatti 5", "telefono": "076633360", "lat": None, "lon": None},
-    {"id": 18, "citta": "Roma Casalotti", "provincia": "RM", "indirizzo": "Via di Casalotti 34", "telefono": "06 61566450", "lat": None, "lon": None},
-    {"id": 19, "citta": "Tivoli", "provincia": "RM", "indirizzo": "Via Lago di Albano 16", "telefono": "0774532367", "lat": None, "lon": None},
-    {"id": 20, "citta": "Pomezia", "provincia": "RM", "indirizzo": "Largo Urbino 9", "telefono": "06 3105 4327", "lat": None, "lon": None},
-    {"id": 21, "citta": "Roma Somalia", "provincia": "RM", "indirizzo": "Viale Somalia 178", "telefono": "068602437", "lat": None, "lon": None},
-    {"id": 22, "citta": "Roma Tor Tre Teste", "provincia": "RM", "indirizzo": "Via Pietro Fumaroli 20/A", "telefono": "3895615661", "lat": None, "lon": None},
-    {"id": 23, "citta": "Roma Rebibbia", "provincia": "RM", "indirizzo": "Via Anticoli Corrado 1-3", "telefono": "0659873514", "lat": None, "lon": None},
-    {"id": 24, "citta": "Roma Parioli", "provincia": "RM", "indirizzo": "Via Velletri 30", "telefono": "0639732986", "lat": None, "lon": None},
-    {"id": 25, "citta": "Roma Re di Roma", "provincia": "RM", "indirizzo": "Viale Castrense 16", "telefono": "06 69326565 WHATSAPP 3518859633", "lat": None, "lon": None},
-    {"id": 26, "citta": "Roma Viale Tirreno", "provincia": "RM", "indirizzo": "Viale Tirreno 75", "telefono": "0683911265", "lat": None, "lon": None},
-    {"id": 27, "citta": "Roma Ostia", "provincia": "RM", "indirizzo": "Via Giuseppe Renato Bellot, 12", "telefono": "065430602", "lat": None, "lon": None},
-    {"id": 28, "citta": "Roma Torrevecchia", "provincia": "RM", "indirizzo": "Via di Torrevecchia 841", "telefono": "068542799", "lat": None, "lon": None},
-    {"id": 29, "citta": "Roma Casilina", "provincia": "RM", "indirizzo": "Via Casilina 413", "telefono": "0631051492", "lat": None, "lon": None},
-    {"id": 30, "citta": "Roma Porta di Roma", "provincia": "RM", "indirizzo": "Via Agliana 26", "telefono": "0688809430", "lat": None, "lon": None},
+    {
+        "id": 1,
+        "citta": "Roma Garbatella",
+        "provincia": "RM",
+        "indirizzo": "Via Manfredo Camperio 25",
+        "telefono": "06 5748288",
+        "lat": 41.868547,
+        "lon": 12.490442
+    },
+    {
+        "id": 2,
+        "citta": "Roma Gregorio VII",
+        "provincia": "RM",
+        "indirizzo": "Via Ludovico Micara 32",
+        "telefono": "06 39388832",
+        "lat": 41.893661,
+        "lon": 12.438564
+    },
+    {
+        "id": 3,
+        "citta": "Roma Appia",
+        "provincia": "RM",
+        "indirizzo": "Via Appia Nuova 595",
+        "telefono": "0633974792",
+        "lat": 41.868472,
+        "lon": 12.530148
+    },
+    {
+        "id": 4,
+        "citta": "Guidonia Montecelio",
+        "provincia": "RM",
+        "indirizzo": "Via Lamarmora 7-17",
+        "telefono": "0774689593",
+        "lat": null,
+        "lon": null
+    },
+    {
+        "id": 5,
+        "citta": "Roma Talenti",
+        "provincia": "RM",
+        "indirizzo": "Via Matteo Bandello 13",
+        "telefono": "06/87186086",
+        "lat": 41.944794,
+        "lon": 12.542405
+    },
+    {
+        "id": 6,
+        "citta": "Roma Porta Maggiore",
+        "provincia": "RM",
+        "indirizzo": "Via Sebastiano Grandis 7",
+        "telefono": "067024299 - WHATSAPP WEB 3476536685",
+        "lat": 41.889541,
+        "lon": 12.514536
+    },
+    {
+        "id": 7,
+        "citta": "Roma Zona Marconi",
+        "provincia": "RM",
+        "indirizzo": "Via Antonio Roiti 46",
+        "telefono": "0655301827 - 3332368739",
+        "lat": 41.862251,
+        "lon": 12.468924
+    },
+    {
+        "id": 8,
+        "citta": "Ciampino",
+        "provincia": "RM",
+        "indirizzo": "Via Mura dei Francesi 162",
+        "telefono": "067963716",
+        "lat": 41.788054,
+        "lon": 12.618129
+    },
+    {
+        "id": 9,
+        "citta": "Roma-AXA-Casal Palocco",
+        "provincia": "RM",
+        "indirizzo": "Via Carneade 11",
+        "telefono": "0683606157",
+        "lat": 41.756117,
+        "lon": 12.370269
+    },
+    {
+        "id": 10,
+        "citta": "Roma EUR",
+        "provincia": "RM",
+        "indirizzo": "Piazza Beata Vergine del Carmelo 1/A",
+        "telefono": "0697603111 - Roma Sud",
+        "lat": 41.808285,
+        "lon": 12.44449
+    },
+    {
+        "id": 11,
+        "citta": "Roma Monteverde",
+        "provincia": "RM",
+        "indirizzo": "Viale dei Quattro Venti 77",
+        "telefono": "06/5895258",
+        "lat": 41.882276,
+        "lon": 12.459104
+    },
+    {
+        "id": 12,
+        "citta": "Colleferro",
+        "provincia": "RM",
+        "indirizzo": "Via Fontana dell'Oste snc",
+        "telefono": "0697235264",
+        "lat": null,
+        "lon": null
+    },
+    {
+        "id": 13,
+        "citta": "Roma Tiburtina",
+        "provincia": "RM",
+        "indirizzo": "Via dei Monti Tiburtini 760",
+        "telefono": "06 98930632",
+        "lat": 41.913606,
+        "lon": 12.551724
+    },
+    {
+        "id": 14,
+        "citta": "Roma Portonaccio",
+        "provincia": "RM",
+        "indirizzo": "Via di Portonaccio 186",
+        "telefono": "06/43598589",
+        "lat": 41.897855,
+        "lon": 12.53921
+    },
+    {
+        "id": 15,
+        "citta": "Roma Cinecittà",
+        "provincia": "RM",
+        "indirizzo": "Via Statilio Ottato 29",
+        "telefono": "067478061",
+        "lat": 41.855298,
+        "lon": 12.566912
+    },
+    {
+        "id": 16,
+        "citta": "Roma Montemario",
+        "provincia": "RM",
+        "indirizzo": "Via Trionfale 8004",
+        "telefono": "063014301",
+        "lat": 41.96006,
+        "lon": 12.411173
+    },
+    {
+        "id": 17,
+        "citta": "Civitavecchia",
+        "provincia": "RM",
+        "indirizzo": "Viale Palmiro Togliatti 5",
+        "telefono": "076633360",
+        "lat": 42.091531,
+        "lon": 11.804481
+    },
+    {
+        "id": 18,
+        "citta": "Roma Casalotti",
+        "provincia": "RM",
+        "indirizzo": "Via di Casalotti 34",
+        "telefono": "06 61566450",
+        "lat": 41.918289,
+        "lon": 12.376754
+    },
+    {
+        "id": 19,
+        "citta": "Tivoli",
+        "provincia": "RM",
+        "indirizzo": "Via Lago di Albano 16",
+        "telefono": "0774532367",
+        "lat": 41.951602,
+        "lon": 12.761881
+    },
+    {
+        "id": 20,
+        "citta": "Pomezia",
+        "provincia": "RM",
+        "indirizzo": "Largo Urbino 9",
+        "telefono": "06 3105 4327",
+        "lat": 41.679995,
+        "lon": 12.501737
+    },
+    {
+        "id": 21,
+        "citta": "Roma Somalia",
+        "provincia": "RM",
+        "indirizzo": "Viale Somalia 178",
+        "telefono": "068602437",
+        "lat": 41.935829,
+        "lon": 12.516132
+    },
+    {
+        "id": 22,
+        "citta": "Roma Tor Tre Teste",
+        "provincia": "RM",
+        "indirizzo": "Via Pietro Fumaroli 20/A",
+        "telefono": "3895615661",
+        "lat": 41.891531,
+        "lon": 12.589098
+    },
+    {
+        "id": 23,
+        "citta": "Roma Rebibbia",
+        "provincia": "RM",
+        "indirizzo": "Via Anticoli Corrado 1-3",
+        "telefono": "0659873514",
+        "lat": 41.933912,
+        "lon": 12.595246
+    },
+    {
+        "id": 24,
+        "citta": "Roma Parioli",
+        "provincia": "RM",
+        "indirizzo": "Via Velletri 30",
+        "telefono": "0639732986",
+        "lat": 41.748171,
+        "lon": 12.894037
+    },
+    {
+        "id": 25,
+        "citta": "Roma Re di Roma",
+        "provincia": "RM",
+        "indirizzo": "Viale Castrense 16",
+        "telefono": "06 69326565 WHATSAPP 3518859633",
+        "lat": 41.887165,
+        "lon": 12.513747
+    },
+    {
+        "id": 26,
+        "citta": "Roma Viale Tirreno",
+        "provincia": "RM",
+        "indirizzo": "Viale Tirreno 75",
+        "telefono": "0683911265",
+        "lat": 41.939872,
+        "lon": 12.529164
+    },
+    {
+        "id": 27,
+        "citta": "Roma Ostia",
+        "provincia": "RM",
+        "indirizzo": "Via Giuseppe Renato Bellot, 12",
+        "telefono": "065430602",
+        "lat": 41.721048,
+        "lon": 12.307023
+    },
+    {
+        "id": 28,
+        "citta": "Roma Torrevecchia",
+        "provincia": "RM",
+        "indirizzo": "Via di Torrevecchia 841",
+        "telefono": "068542799",
+        "lat": 41.932654,
+        "lon": 12.419766
+    },
+    {
+        "id": 29,
+        "citta": "Roma Casilina",
+        "provincia": "RM",
+        "indirizzo": "Via Casilina 413",
+        "telefono": "0631051492",
+        "lat": 41.881034,
+        "lon": 12.540373
+    },
+    {
+        "id": 30,
+        "citta": "Roma Porta di Roma",
+        "provincia": "RM",
+        "indirizzo": "Via Agliana 26",
+        "telefono": "0688809430",
+        "lat": 41.957883,
+        "lon": 12.516036
+    }
 ]
-
 
 def _clean_city_for_query(citta: str) -> str:
     if citta.lower().startswith("roma"):
