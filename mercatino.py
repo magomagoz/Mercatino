@@ -447,13 +447,13 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
             #st.session_state.user_coords = (m_lat, m_lon)
             #st.session_state.gps_error = None
 
-        st.divider()
-        st.caption("Vuoi popolare `STORES` una volta sola e incollarlo nel codice?")
-        if st.button("Genera codice STORES con coordinate"):
-            st.session_state.generated_stores_code = fetch_and_export_coords(STORES)
+        #st.divider()
+        #st.caption("Vuoi popolare `STORES` una volta sola e incollarlo nel codice?")
+        #if st.button("Genera codice STORES con coordinate"):
+        #st.session_state.generated_stores_code = fetch_and_export_coords(STORES)
 
-        if "generated_stores_code" in st.session_state:
-            st.code(st.session_state.generated_stores_code, language="python")
+        #if "generated_stores_code" in st.session_state:
+            #st.code(st.session_state.generated_stores_code, language="python")
 
     if st.session_state.gps_error:
         st.error(f"Errore GPS: {st.session_state.gps_error}")
