@@ -53,8 +53,8 @@ STORES = [
         "provincia": "RM",
         "indirizzo": "Via Lamarmora 7-17",
         "telefono": "0774689593",
-        "lat": null,
-        "lon": null
+        "lat": 41.957263,
+        "lon": 12.757238
     },
     {
         "id": 5,
@@ -125,8 +125,8 @@ STORES = [
         "provincia": "RM",
         "indirizzo": "Via Fontana dell'Oste snc",
         "telefono": "0697235264",
-        "lat": null,
-        "lon": null
+        "lat": 41.728374,
+        "lon": 13.013851
     },
     {
         "id": 13,
