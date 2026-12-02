@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import time
 from urllib.parse import quote_plus, unquote
@@ -10,44 +11,45 @@ from geopy.exc import GeocoderServiceError, GeocoderTimedOut
 from geopy.geocoders import Nominatim
 from streamlit_js_eval import get_geolocation
 
-# Deve essere sempre la prima chiamata Streamlit nello script
 st.set_page_config(
     page_title="Distanze Negozi - Provincia di Roma",
     page_icon="📍",
     layout="wide",
 )
 
+# Coordinate salvate direttamente nello script:
+# Inserisci latitudine e longitudine per evitare la geocodifica ad ogni avvio.
 STORES = [
-    {"citta": "Roma Garbatella", "provincia": "RM", "indirizzo": "Via Manfredo Camperio 25", "telefono": "06 5748288"},
-    {"citta": "Roma Gregorio VII", "provincia": "RM", "indirizzo": "Via Ludovico Micara 32", "telefono": "06 39388832"},
-    {"citta": "Roma Appia", "provincia": "RM", "indirizzo": "Via Appia Nuova 595", "telefono": "0633974792"},
-    {"citta": "Guidonia Montecelio", "provincia": "RM", "indirizzo": "Via Lamarmora 7-17", "telefono": "0774689593"},
-    {"citta": "Roma Talenti", "provincia": "RM", "indirizzo": "Via Matteo Bandello 13", "telefono": "06/87186086"},
-    {"citta": "Roma Porta Maggiore", "provincia": "RM", "indirizzo": "Via Sebastiano Grandis 7", "telefono": "067024299 - WHATSAPP WEB 3476536685"},
-    {"citta": "Roma Zona Marconi", "provincia": "RM", "indirizzo": "Via Antonio Roiti 46", "telefono": "0655301827 - 3332368739"},
-    {"citta": "Ciampino", "provincia": "RM", "indirizzo": "Via Mura dei Francesi 162", "telefono": "067963716"},
-    {"citta": "Roma-AXA-Casal Palocco", "provincia": "RM", "indirizzo": "Via Carneade 11", "telefono": "0683606157"},
-    {"citta": "Roma EUR", "provincia": "RM", "indirizzo": "Piazza Beata Vergine del Carmelo 1/A", "telefono": "0697603111 - Roma Sud"},
-    {"citta": "Roma Monteverde", "provincia": "RM", "indirizzo": "Viale dei Quattro Venti 77", "telefono": "06/5895258"},
-    {"citta": "Colleferro", "provincia": "RM", "indirizzo": "Via Fontana dell'Oste snc", "telefono": "0697235264"},
-    {"citta": "Roma Tiburtina", "provincia": "RM", "indirizzo": "Via dei Monti Tiburtini 760", "telefono": "06 98930632"},
-    {"citta": "Roma Portonaccio", "provincia": "RM", "indirizzo": "Via di Portonaccio 186", "telefono": "06/43598589"},
-    {"citta": "Roma Cinecittà", "provincia": "RM", "indirizzo": "Via Statilio Ottato 29", "telefono": "067478061"},
-    {"citta": "Roma Montemario", "provincia": "RM", "indirizzo": "Via Trionfale 8004", "telefono": "063014301"},
-    {"citta": "Civitavecchia", "provincia": "RM", "indirizzo": "Viale Palmiro Togliatti 5", "telefono": "076633360"},
-    {"citta": "Roma Casalotti", "provincia": "RM", "indirizzo": "Via di Casalotti 34", "telefono": "06 61566450"},
-    {"citta": "Tivoli", "provincia": "RM", "indirizzo": "Via Lago di Albano 16", "telefono": "0774532367"},
-    {"citta": "Pomezia", "provincia": "RM", "indirizzo": "Largo Urbino 9", "telefono": "06 3105 4327"},
-    {"citta": "Roma Somalia", "provincia": "RM", "indirizzo": "Viale Somalia 178", "telefono": "068602437"},
-    {"citta": "Roma Tor Tre Teste", "provincia": "RM", "indirizzo": "Via Pietro Fumaroli 20/A", "telefono": "3895615661"},
-    {"citta": "Roma Rebibbia", "provincia": "RM", "indirizzo": "Via Anticoli Corrado 1-3", "telefono": "0659873514"},
-    {"citta": "Roma Parioli", "provincia": "RM", "indirizzo": "Via Velletri 30", "telefono": "0639732986"},
-    {"citta": "Roma Re di Roma", "provincia": "RM", "indirizzo": "Viale Castrense 16", "telefono": "06 69326565 WHATSAPP 3518859633"},
-    {"citta": "Roma Viale Tirreno", "provincia": "RM", "indirizzo": "Viale Tirreno 75", "telefono": "0683911265"},
-    {"citta": "Roma Ostia", "provincia": "RM", "indirizzo": "Via Giuseppe Renato Bellot, 12", "telefono": "065430602"},
-    {"citta": "Roma Torrevecchia", "provincia": "RM", "indirizzo": "Via di Torrevecchia 841", "telefono": "068542799"},
-    {"citta": "Roma Casilina", "provincia": "RM", "indirizzo": "Via Casilina 413", "telefono": "0631051492"},
-    {"citta": "Roma Porta di Roma", "provincia": "RM", "indirizzo": "Via Agliana 26", "telefono": "0688809430"},
+    {"id": 1, "citta": "Roma Garbatella", "provincia": "RM", "indirizzo": "Via Manfredo Camperio 25", "telefono": "06 5748288", "lat": None, "lon": None},
+    {"id": 2, "citta": "Roma Gregorio VII", "provincia": "RM", "indirizzo": "Via Ludovico Micara 32", "telefono": "06 39388832", "lat": None, "lon": None},
+    {"id": 3, "citta": "Roma Appia", "provincia": "RM", "indirizzo": "Via Appia Nuova 595", "telefono": "0633974792", "lat": None, "lon": None},
+    {"id": 4, "citta": "Guidonia Montecelio", "provincia": "RM", "indirizzo": "Via Lamarmora 7-17", "telefono": "0774689593", "lat": None, "lon": None},
+    {"id": 5, "citta": "Roma Talenti", "provincia": "RM", "indirizzo": "Via Matteo Bandello 13", "telefono": "06/87186086", "lat": None, "lon": None},
+    {"id": 6, "citta": "Roma Porta Maggiore", "provincia": "RM", "indirizzo": "Via Sebastiano Grandis 7", "telefono": "067024299 - WHATSAPP WEB 3476536685", "lat": None, "lon": None},
+    {"id": 7, "citta": "Roma Zona Marconi", "provincia": "RM", "indirizzo": "Via Antonio Roiti 46", "telefono": "0655301827 - 3332368739", "lat": None, "lon": None},
+    {"id": 8, "citta": "Ciampino", "provincia": "RM", "indirizzo": "Via Mura dei Francesi 162", "telefono": "067963716", "lat": None, "lon": None},
+    {"id": 9, "citta": "Roma-AXA-Casal Palocco", "provincia": "RM", "indirizzo": "Via Carneade 11", "telefono": "0683606157", "lat": None, "lon": None},
+    {"id": 10, "citta": "Roma EUR", "provincia": "RM", "indirizzo": "Piazza Beata Vergine del Carmelo 1/A", "telefono": "0697603111 - Roma Sud", "lat": None, "lon": None},
+    {"id": 11, "citta": "Roma Monteverde", "provincia": "RM", "indirizzo": "Viale dei Quattro Venti 77", "telefono": "06/5895258", "lat": None, "lon": None},
+    {"id": 12, "citta": "Colleferro", "provincia": "RM", "indirizzo": "Via Fontana dell'Oste snc", "telefono": "0697235264", "lat": None, "lon": None},
+    {"id": 13, "citta": "Roma Tiburtina", "provincia": "RM", "indirizzo": "Via dei Monti Tiburtini 760", "telefono": "06 98930632", "lat": None, "lon": None},
+    {"id": 14, "citta": "Roma Portonaccio", "provincia": "RM", "indirizzo": "Via di Portonaccio 186", "telefono": "06/43598589", "lat": None, "lon": None},
+    {"id": 15, "citta": "Roma Cinecittà", "provincia": "RM", "indirizzo": "Via Statilio Ottato 29", "telefono": "067478061", "lat": None, "lon": None},
+    {"id": 16, "citta": "Roma Montemario", "provincia": "RM", "indirizzo": "Via Trionfale 8004", "telefono": "063014301", "lat": None, "lon": None},
+    {"id": 17, "citta": "Civitavecchia", "provincia": "RM", "indirizzo": "Viale Palmiro Togliatti 5", "telefono": "076633360", "lat": None, "lon": None},
+    {"id": 18, "citta": "Roma Casalotti", "provincia": "RM", "indirizzo": "Via di Casalotti 34", "telefono": "06 61566450", "lat": None, "lon": None},
+    {"id": 19, "citta": "Tivoli", "provincia": "RM", "indirizzo": "Via Lago di Albano 16", "telefono": "0774532367", "lat": None, "lon": None},
+    {"id": 20, "citta": "Pomezia", "provincia": "RM", "indirizzo": "Largo Urbino 9", "telefono": "06 3105 4327", "lat": None, "lon": None},
+    {"id": 21, "citta": "Roma Somalia", "provincia": "RM", "indirizzo": "Viale Somalia 178", "telefono": "068602437", "lat": None, "lon": None},
+    {"id": 22, "citta": "Roma Tor Tre Teste", "provincia": "RM", "indirizzo": "Via Pietro Fumaroli 20/A", "telefono": "3895615661", "lat": None, "lon": None},
+    {"id": 23, "citta": "Roma Rebibbia", "provincia": "RM", "indirizzo": "Via Anticoli Corrado 1-3", "telefono": "0659873514", "lat": None, "lon": None},
+    {"id": 24, "citta": "Roma Parioli", "provincia": "RM", "indirizzo": "Via Velletri 30", "telefono": "0639732986", "lat": None, "lon": None},
+    {"id": 25, "citta": "Roma Re di Roma", "provincia": "RM", "indirizzo": "Viale Castrense 16", "telefono": "06 69326565 WHATSAPP 3518859633", "lat": None, "lon": None},
+    {"id": 26, "citta": "Roma Viale Tirreno", "provincia": "RM", "indirizzo": "Viale Tirreno 75", "telefono": "0683911265", "lat": None, "lon": None},
+    {"id": 27, "citta": "Roma Ostia", "provincia": "RM", "indirizzo": "Via Giuseppe Renato Bellot, 12", "telefono": "065430602", "lat": None, "lon": None},
+    {"id": 28, "citta": "Roma Torrevecchia", "provincia": "RM", "indirizzo": "Via di Torrevecchia 841", "telefono": "068542799", "lat": None, "lon": None},
+    {"id": 29, "citta": "Roma Casilina", "provincia": "RM", "indirizzo": "Via Casilina 413", "telefono": "0631051492", "lat": None, "lon": None},
+    {"id": 30, "citta": "Roma Porta di Roma", "provincia": "RM", "indirizzo": "Via Agliana 26", "telefono": "0688809430", "lat": None, "lon": None},
 ]
 
 
@@ -71,38 +73,41 @@ def _build_waze_url(row: pd.Series) -> str:
     return f"https://waze.com/ul?q={dest}&navigate=yes"
 
 
-@st.cache_data(show_spinner="Geocodifica degli indirizzi in corso...")
-def geocode_stores(stores: list[dict]) -> pd.DataFrame:
-    geolocator = Nominatim(user_agent="streamlit_roma_store_locator_2026")
-    rows = []
-
-    for idx, s in enumerate(stores):
-        city_query = _clean_city_for_query(s["citta"])
-        query = f"{s['indirizzo']}, {city_query}, {s['provincia']}, Italy"
-        lat, lon = None, None
-
-        try:
-            loc = geolocator.geocode(query, timeout=10)
-            if loc:
-                lat, lon = loc.latitude, loc.longitude
-        except (GeocoderTimedOut, GeocoderServiceError):
-            lat, lon = None, None
-
-        rows.append({
-            "id": idx + 1,
-            "citta": s["citta"],
-            "provincia": s["provincia"],
-            "indirizzo": s["indirizzo"],
-            "telefono": s["telefono"],
-            "lat": lat,
-            "lon": lon,
-        })
-        time.sleep(1.05)
-
-    df = pd.DataFrame(rows)
+def load_stores_dataframe(stores: list[dict]) -> pd.DataFrame:
+    df = pd.DataFrame(stores).copy()
+    if "id" not in df.columns:
+        df.insert(0, "id", range(1, len(df) + 1))
+    df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
     df["gmaps_url"] = df.apply(_build_gmaps_url, axis=1)
     df["waze_url"] = df.apply(_build_waze_url, axis=1)
     return df
+
+
+def fetch_and_export_coords(stores: list[dict]) -> str:
+    """Eseguibile una tantum per ottenere STORES con lat/lon da incollare nello script."""
+    geolocator = Nominatim(user_agent="streamlit_roma_store_locator_2026_seed")
+    updated = []
+    progress = st.progress(0, text="Recupero coordinate una tantum...")
+
+    for idx, s in enumerate(stores):
+        item = dict(s)
+        if item.get("lat") is None or item.get("lon") is None:
+            city_query = _clean_city_for_query(s["citta"])
+            query = f"{s['indirizzo']}, {city_query}, {s['provincia']}, Italy"
+            try:
+                loc = geolocator.geocode(query, timeout=10)
+                if loc:
+                    item["lat"] = round(float(loc.latitude), 6)
+                    item["lon"] = round(float(loc.longitude), 6)
+            except (GeocoderTimedOut, GeocoderServiceError):
+                pass
+            time.sleep(1.05)
+        updated.append(item)
+        progress.progress((idx + 1) / len(stores), text=f"Elaborato {idx + 1}/{len(stores)}: {s['citta']}")
+
+    progress.empty()
+    return "STORES = " + json.dumps(updated, indent=4, ensure_ascii=False)
 
 
 @st.cache_data(ttl=600, show_spinner="Calcolo percorsi stradali reali...")
@@ -193,7 +198,7 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
                 )
                 st.session_state.gps_error = unquote(err_msg)
 
-    with st.expander("Inserimento manuale coordinate (opzionale / test)"):
+    with st.expander("Inserimento manuale coordinate / Generatore lista coordinate"):
         c1, c2 = st.columns(2)
         default_lat = st.session_state.user_coords[0] if st.session_state.user_coords else 41.8902
         default_lon = st.session_state.user_coords[1] if st.session_state.user_coords else 12.4922
@@ -202,6 +207,14 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
         if st.button("Usa queste coordinate"):
             st.session_state.user_coords = (m_lat, m_lon)
             st.session_state.gps_error = None
+
+        st.divider()
+        st.caption("Vuoi popolare `STORES` una volta sola e incollarlo nel codice?")
+        if st.button("Genera codice STORES con coordinate"):
+            st.session_state.generated_stores_code = fetch_and_export_coords(STORES)
+
+        if "generated_stores_code" in st.session_state:
+            st.code(st.session_state.generated_stores_code, language="python")
 
     if st.session_state.gps_error:
         st.error(f"Errore GPS: {st.session_state.gps_error}")
@@ -215,7 +228,7 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
 
 
 def render_header():
-    logo_path = Path("logo.png")  # oppure Path("assets/logo.png")
+    logo_path = Path("logo.png")
     if logo_path.exists():
         st.image(str(logo_path), width=180)
     st.title("📍 Trova Negozi più Vicini — Provincia di Roma")
@@ -307,13 +320,13 @@ def main():
     render_header()
 
     user_lat, user_lon, status_msg = gps_widget()
-    df = geocode_stores(STORES)
+    df = load_stores_dataframe(STORES)
 
     missing_count = int(df["lat"].isna().sum())
     if missing_count > 0:
         st.warning(
-            f"{missing_count} indirizzi su {len(df)} non sono stati geocodificati esattamente da Nominatim "
-            "(es. `snc`): per quei negozi i link Maps e Waze useranno comunque l'indirizzo testuale."
+            f"{missing_count} negozi su {len(df)} non hanno ancora `lat` e `lon` salvate in `STORES`. "
+            "Puoi generarle una volta dall'expander qui sopra e incollarle nello script."
         )
 
     st.subheader("2. Scelta Negozio e Navigazione")
