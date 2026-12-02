@@ -437,15 +437,15 @@ def gps_widget() -> tuple[float | None, float | None, str | None]:
                 )
                 st.session_state.gps_error = unquote(err_msg)
 
-    with st.expander("Inserimento manuale coordinate / Generatore lista coordinate"):
-        c1, c2 = st.columns(2)
-        default_lat = st.session_state.user_coords[0] if st.session_state.user_coords else 41.8902
-        default_lon = st.session_state.user_coords[1] if st.session_state.user_coords else 12.4922
-        m_lat = c1.number_input("Latitudine", value=float(default_lat), format="%.6f")
-        m_lon = c2.number_input("Longitudine", value=float(default_lon), format="%.6f")
-        if st.button("Usa queste coordinate"):
-            st.session_state.user_coords = (m_lat, m_lon)
-            st.session_state.gps_error = None
+    #with st.expander("Inserimento manuale coordinate / Generatore lista coordinate"):
+        #c1, c2 = st.columns(2)
+        #default_lat = st.session_state.user_coords[0] if st.session_state.user_coords else 41.8902
+        #default_lon = st.session_state.user_coords[1] if st.session_state.user_coords else 12.4922
+        #m_lat = c1.number_input("Latitudine", value=float(default_lat), format="%.6f")
+        #m_lon = c2.number_input("Longitudine", value=float(default_lon), format="%.6f")
+        #if st.button("Usa queste coordinate"):
+            #st.session_state.user_coords = (m_lat, m_lon)
+            #st.session_state.gps_error = None
 
         st.divider()
         st.caption("Vuoi popolare `STORES` una volta sola e incollarlo nel codice?")
